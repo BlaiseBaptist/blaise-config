@@ -33,6 +33,7 @@ assign [app_id="google-chrome" ] workspace 2
 assign [class="steam" ] workspace 5
 assign [app_id=".*T3Code"] workspace 3
 assign [app_id=".*VSCode"] workspace 1
+assign [app_id="drracket"] workspace 1
 assign [app_id="discord" ] workspace 4
 assign [class="rviz2" ] workspace 6
 assign [class="Free Download Manager"] workspace 5
