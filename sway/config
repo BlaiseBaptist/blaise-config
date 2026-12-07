@@ -21,6 +21,11 @@ set $background "/home/blaise/Pictures/RustFerrisBg.jpg"
 output * bg $background fill
 exec waylock
 
+set $swayidle_command swayidle
+set $display_idle_seconds 310
+bindswitch --locked lid:on output eDP-1 dpms off
+bindswitch --locked lid:off output eDP-1 dpms on
+
 # One branch for every machine: outputs, workspace-to-output pins, waybar,
 # swaync and other hardware-specific lines live in hosts/<hostname>.conf.
 # sway expands include paths with wordexp, so the command substitution picks
@@ -57,10 +62,10 @@ assign [class="winedbg.exe" ] workspace 7
 # DPMS-off across a suspend and nothing turned it back on. wake-outputs.sh
 # retries until the outputs are really on: one swaymsg at the moment of resume
 # can land before sway has the GPU back (see the script).
-exec swayidle  \
-	timeout 310 'swaymsg "output * dpms off"' \
+exec $swayidle_command \
+	timeout $display_idle_seconds 'swaymsg "output * dpms off"' \
 	resume '~/.config/sway/idle-resume.sh' \
-	before-sleep 'waylock' \
+	before-sleep 'waylock -fork-on-lock' \
 	after-resume '~/.config/sway/wake-outputs.sh'
 exec ~/.config/sway/idle-inhibit-suspend-guard.sh
 exec ~/.config/sway/media-idle-inhibit.sh
@@ -72,12 +77,6 @@ exec ~/.config/sway/media-idle-inhibit.sh
 # locked it skips straight to the blank (a second waylock would fail, and the
 # && would then never blank).
 bindsym --locked $mod+f9 exec pgrep -x waylock >/dev/null || waylock -fork-on-lock && ~/.config/sway/blank-screens.sh
-# bindswitch runs a sway command, not a shell command — `swaymsg "..."` here
-# parses as the unknown command `swaymsg` and silently does nothing, which is
-# how the lid could turn the panel off (via swayidle) but never turn it back on.
-bindswitch --locked lid:on output eDP-1 dpms off
-bindswitch --locked lid:off output eDP-1 dpms on
-
 input type:touchpad {
 	dwt enabled
 	tap disabled
