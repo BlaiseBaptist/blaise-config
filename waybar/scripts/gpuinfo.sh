@@ -27,8 +27,9 @@ fi
 
 # nvidia-idle-off.service unloads the driver when the dGPU is idle so it can
 # power off. nvidia-smi would load it straight back (via nvidia-modprobe), so
-# never call it while the driver is unloaded; the card is off or about to be.
-if [ ! -d /sys/module/nvidia ]; then
+# never call it while the driver is unloaded or mid-unload; the card is off or
+# about to be.
+if [ -e /run/nvidia-idle-off.unloading ] || [ ! -d /sys/module/nvidia ] || [ ! -d /sys/module/nvidia_modeset ]; then
 	echo "{\"text\": \"off\", \"tooltip\": \"NVIDIA GPU: driver unloaded (${STATE})\", \"class\": \"off\"}"
 	exit 0
 fi
@@ -37,7 +38,10 @@ now=$(date +%s)
 if [ -f "$CACHE" ] && [ $((now - $(stat -c %Y "$CACHE"))) -lt $QUERY_EVERY ]; then
 	GPU_UTIL=$(cat "$CACHE")
 else
-	GPU_UTIL=$(nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits)
+	if ! GPU_UTIL=$(nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2>/dev/null) || [ -z "$GPU_UTIL" ]; then
+		echo "{\"text\": \"off\", \"tooltip\": \"NVIDIA GPU: off (${STATE})\", \"class\": \"off\"}"
+		exit 0
+	fi
 	echo "$GPU_UTIL" > "$CACHE"
 fi
 

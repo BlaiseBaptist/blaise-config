@@ -1,17 +1,20 @@
 #!/bin/sh
-# Live target for the first Thinkfan fan level. The root cpu-profile-limits
-# daemon reads this runtime setting and shifts its filtered sensor values.
+# Live temperature target for the cpu-profile-limits fan controller.
 set -eu
 
 target_file=/run/cpu-profile-limits/fan_start_temp
+package_temp_file=/run/cpu-profile-limits/pkg_temp
 minimum=30
 maximum=80
 step=1
-scroll_divisor=1
 
 read_target() {
-    value=$(cat "$target_file" 2>/dev/null || printf '50')
-    case "$value" in *[!0-9]*|'') value=50 ;; esac
+    value=
+    if ! { IFS= read -r value < "$target_file"; } 2>/dev/null; then
+        # Older tmpfiles configs seeded a bare 50. Waybar writes a newline.
+        [ "$value" != 50 ] || return 1
+    fi
+    case "$value" in *[!0-9]*|'') return 1 ;; esac
     [ "$value" -ge "$minimum" ] || value=$minimum
     [ "$value" -le "$maximum" ] || value=$maximum
     printf '%s' "$value"
@@ -24,34 +27,36 @@ set_target() {
     printf '%s\n' "$value" > "$target_file"
 }
 
+lock_target() {
+    state_dir=${XDG_RUNTIME_DIR:?Waybar must set XDG_RUNTIME_DIR}/cpu-power-tuning
+    mkdir -p "$state_dir"
+    exec 9>"$state_dir/fan-target.lock"
+    flock -x 9
+}
+
 case "${1:-show}" in
     up|down)
-        # Waybar starts one process per scroll event. Smooth touchpad events
-        # are rate-limited by the module's smooth-scrolling-threshold; a mouse
-        # wheel tick applies one 1°C change immediately.
-        state_dir=${XDG_RUNTIME_DIR:?Waybar must set XDG_RUNTIME_DIR}
-        mkdir -p "$state_dir/cpu-power-tuning"
-        counter_file="$state_dir/cpu-power-tuning/fan-scroll-$1"
-        exec 9>"$counter_file.lock"
-        flock -x 9
-        count=$(cat "$counter_file" 2>/dev/null || printf '0')
-        case "$count" in *[!0-9]*|'') count=0 ;; esac
-        count=$((count + 1))
-        if [ "$count" -ge "$scroll_divisor" ]; then
-            current=$(read_target)
-            if [ "$1" = up ]; then current=$((current + step)); else current=$((current - step)); fi
-            set_target "$current"
-            count=0
+        # Waybar starts one process per scroll event.
+        lock_target
+        if ! current=$(read_target); then
+            temperature=$(cat "$package_temp_file")
+            case "$temperature" in *[!0-9]*|'') exit 1 ;; esac
+            current=$(((temperature + 500) / 1000))
         fi
-        printf '%s\n' "$count" > "$counter_file"
+        if [ "$1" = up ]; then current=$((current + step)); else current=$((current - step)); fi
+        set_target "$current"
         ;;
     set-default)
-        set_target 50
+        lock_target
+        : > "$target_file"
         ;;
     show)
-        current=$(read_target)
-        printf '{"text":"󰈐 %s°","tooltip":"Target temp: %s°C"}\n' \
-            "$current" "$current"
+        if current=$(read_target); then
+            printf '{"text":"󰈐 %s°","tooltip":"Target temp: %s°C\\nClick to return to Auto"}\n' \
+                "$current" "$current"
+        else
+            printf '{"text":"󰈐 --°","tooltip":"Auto fan control\\nScroll to set a target"}\n'
+        fi
         ;;
     *) exit 2 ;;
 esac
