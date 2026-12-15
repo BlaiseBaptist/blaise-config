@@ -28,8 +28,8 @@ bl=/sys/class/backlight/intel_backlight
 [ -d "$bl" ] || exit 0
 max=$(cat "$bl/max_brightness")
 
-G0=${BRIGHTNESS_SYNC_G0:-0.6}
-T=${BRIGHTNESS_SYNC_T:-10}
+G0=${BRIGHTNESS_SYNC_G0:-0.4}
+T=${BRIGHTNESS_SYNC_T:-30}
 
 # Only "Display N" blocks; the panel shows up as an "Invalid display".
 detect() {
