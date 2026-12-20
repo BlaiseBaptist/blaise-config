@@ -77,6 +77,14 @@
       "exec": "$HOME/.config/waybar/scripts/gpuinfo.sh 0000:03:00.0",
       "on-click": "foot amdgpu_top"
     },
+    "group/applets": {
+      "orientation": "inherit",
+      "modules": ["idle_inhibitor", "tray", "custom/notification"]
+    },
+    "group/system": {
+      "orientation": "inherit",
+      "modules": ["clock", "custom/power"]
+    },
     "include": ["/home/blaise/.config/waybar/modules.jsonc"]
   }
 ]

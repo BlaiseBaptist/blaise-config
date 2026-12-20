@@ -25,6 +25,7 @@ log() { logger -t brightness-sync "$*"; }
 command -v ddcutil >/dev/null || { log "ddcutil not installed"; exit 1; }
 
 bl=/sys/class/backlight/intel_backlight
+[ -d "$bl" ] || exit 0
 max=$(cat "$bl/max_brightness")
 
 G0=${BRIGHTNESS_SYNC_G0:-0.6}
