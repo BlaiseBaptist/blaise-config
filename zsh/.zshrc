@@ -90,6 +90,12 @@ source $ZSH/oh-my-zsh.sh
 # fi
 export EDITOR='hx'
 export SUDO_EDITOR='hx'
+# Arch's helix package installs the binary as helix, not hx.
+if ! command -v hx >/dev/null && command -v helix >/dev/null; then
+  export EDITOR='helix'
+  export SUDO_EDITOR='helix'
+  alias hx='helix'
+fi
 # Compilation flags
 # export ARCHFLAGS="-arch $(uname -m)"
 
