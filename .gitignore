@@ -22,3 +22,7 @@ zsh/.zsh_sessions/
 zsh/ohmyzsh/
 zsh/.iterm2_shell_integration.zsh
 foot/host.ini
+!mouse-battery
+!mouse-battery/**
+mouse-battery/target
+mouse-battery/target/**

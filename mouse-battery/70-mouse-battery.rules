@@ -1,0 +1,2 @@
+# CompX 2.4G mouse receiver: let the logged-in user read the battery over hidraw.
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="f5d5", TAG+="uaccess"
