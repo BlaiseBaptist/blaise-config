@@ -26,3 +26,7 @@ foot/host.ini
 !mouse-battery/**
 mouse-battery/target
 mouse-battery/target/**
+!keyd
+!keyd/**
+keyd/app.lock
+keyd/app.log
