@@ -42,4 +42,20 @@ fi
 fi
 done < <(bluetoothctl devices)
 
+# Mouse on a 2.4G receiver, which BlueZ can't see. Only on boxes with the
+# mouse-battery tool (~/projects/mouse-battery). Ask at most every 5 minutes so
+# polling doesn't keep the mouse awake; while it sleeps, show the last reading.
+mouse_battery="$HOME/.local/bin/mouse-battery"
+if [ -x "$mouse_battery" ]; then
+cache="${XDG_RUNTIME_DIR:-/tmp}/mouse-battery"
+if [ -z "$(find "$cache" -mmin -5 2>/dev/null)" ]; then
+reading=$(timeout 3 "$mouse_battery" 2>/dev/null)
+case $? in
+0) echo "${reading%%%*}" > "$cache" ;;
+1) rm -f "$cache" ;; # receiver unplugged
+esac
+fi
+[ -s "$cache" ] && display_text+="🖱️ $(cat "$cache")%  "
+fi
+
 echo "$display_text" | xargs
