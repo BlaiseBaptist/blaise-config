@@ -22,7 +22,9 @@ output * bg $background fill
 exec waylock
 
 set $swayidle_command swayidle
-set $display_idle_seconds 310
+set $display_idle_seconds 300
+# Lock a minute after the blank, so input in between just wakes the screens.
+set $lock_idle_seconds 360
 set $brightness_down brightnessctl --min-value=1 set 5%-
 set $brightness_up brightnessctl set 5%+
 bindswitch --locked lid:on output eDP-1 dpms off
@@ -67,6 +69,7 @@ assign [class="winedbg.exe" ] workspace 7
 exec $swayidle_command \
 	timeout $display_idle_seconds 'swaymsg "output * dpms off"' \
 	resume '~/.config/sway/idle-resume.sh' \
+	timeout $lock_idle_seconds 'pgrep -x waylock >/dev/null || waylock -fork-on-lock' \
 	before-sleep 'waylock -fork-on-lock' \
 	after-resume '~/.config/sway/wake-outputs.sh'
 exec ~/.config/sway/idle-inhibit-suspend-guard.sh
