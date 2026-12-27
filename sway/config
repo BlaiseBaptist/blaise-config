@@ -121,7 +121,7 @@ input "11836:50021:K686BG-RGB-M_Mouse" {
 }
 
 input type:keyboard {
-	xkb_options caps:escape
+	# Caps Lock is Escape through keyd (/etc/keyd/default.conf) on every box.
 	xkb_layout "us"
 }
 bindsym $mod+Return exec $term
