@@ -66,10 +66,12 @@ assign [class="winedbg.exe" ] workspace 7
 # DPMS-off across a suspend and nothing turned it back on. wake-outputs.sh
 # retries until the outputs are really on: one swaymsg at the moment of resume
 # can land before sway has the GPU back (see the script).
+# `lock` answers logind's Lock signal, e.g. `loginctl lock-session` over SSH.
 exec $swayidle_command \
 	timeout $display_idle_seconds 'swaymsg "output * dpms off"' \
 	resume '~/.config/sway/idle-resume.sh' \
 	timeout $lock_idle_seconds 'pgrep -x waylock >/dev/null || waylock -fork-on-lock' \
+	lock 'pgrep -x waylock >/dev/null || waylock -fork-on-lock' \
 	before-sleep 'waylock -fork-on-lock' \
 	after-resume '~/.config/sway/wake-outputs.sh'
 exec ~/.config/sway/idle-inhibit-suspend-guard.sh
