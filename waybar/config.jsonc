@@ -86,5 +86,41 @@
       "modules": ["clock", "custom/power"]
     },
     "include": ["/home/blaise/.config/waybar/modules.jsonc"]
+  },
+  {
+    // bigarch's two monitors, both at scale 1. Neither supports DDC/CI and
+    // there is no backlight, so no brightness control.
+    "output": [
+      "AOC 27G2WG3- 1TMP6HA010233",
+      "Dell Inc. DELL E198WFP G424H8611EKS"
+    ],
+    "name": "bigarch",
+    "group/controls": {
+      "orientation": "inherit",
+      "modules": ["pulseaudio"]
+    },
+    "group/hardware": {
+      "orientation": "inherit",
+      "modules": ["cpu", "temperature", "custom/gpuinfo", "memory"]
+    },
+    "temperature": {
+      // k10temp; hwmon numbering moves between boots, the PCI path doesn't.
+      "hwmon-path-abs": "/sys/devices/pci0000:00/0000:00:18.3/hwmon",
+      "input-filename": "temp1_input"
+    },
+    "custom/gpuinfo": {
+      // The RTX 2060 drives the monitors, so it is always awake.
+      "exec": "nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits | sed 's/.*/{\"text\": \"&%\", \"tooltip\": \"GPU Utilization: &%\"}/'",
+      "interval": 5
+    },
+    "group/applets": {
+      "orientation": "inherit",
+      "modules": ["idle_inhibitor", "tray", "custom/notification"]
+    },
+    "group/system": {
+      "orientation": "inherit",
+      "modules": ["clock", "custom/power"]
+    },
+    "include": ["/home/blaise/.config/waybar/modules.jsonc"]
   }
 ]
