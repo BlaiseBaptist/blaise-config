@@ -155,8 +155,12 @@
   },
   "clock": {
     // No "timezone" here: follow the system zone (set by automatic-timezoned).
-    "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>",
-    "format-alt": "{:%Y-%m-%d}"
+    // The tooltip would draw on top of the calendar that a click opens.
+    "tooltip": false,
+    // Opens and closes ~/.config/calendar-popup.
+    "on-click": "$HOME/.local/bin/calendar-popup",
+    "format-alt": "{:%Y-%m-%d}",
+    "format-alt-click": "click-right"
   },
   "cpu": {
     // Usage thresholds that add the .warning / .critical classes (style.css).

@@ -30,3 +30,7 @@ mouse-battery/target/**
 !keyd/**
 keyd/app.lock
 keyd/app.log
+!calendar-popup
+!calendar-popup/**
+calendar-popup/target
+calendar-popup/target/**
