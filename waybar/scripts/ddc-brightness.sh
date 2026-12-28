@@ -46,7 +46,16 @@ detect_buses() {
 	ddcutil detect --terse 2>/dev/null |
 		awk '/^[^ ]/ { ok = /^(Display |Invalid display)/; bus = "" }
 			ok && /I2C bus:/ { bus = $NF; sub(/.*i2c-/, "", bus) }
-			ok && bus != "" && /DRM.connector:/ && !/-(eDP|LVDS|DSI)-/ { print bus }' >"$buses_file"
+			ok && bus != "" && /DRM.connector:/ && !/-(eDP|LVDS|DSI)-/ { print bus }' >"$buses_file.$$"
+	mv "$buses_file.$$" "$buses_file"
+}
+
+# Detection can miss a monitor while sway is starting or reloading, so look
+# again if fewer were found than are connected.
+complete_buses() {
+	connected=$(grep -lx connected /sys/class/drm/card*-*/status 2>/dev/null |
+		grep -cvE -- '-(eDP|LVDS|DSI)-') || true
+	[ "$(buses | wc -l)" -ge "$connected" ] || detect_buses
 }
 
 buses() {
@@ -99,6 +108,7 @@ worker() {
 }
 
 apply() {
+	complete_buses
 	for retry in 1 0; do
 		pids=
 		for b in $(buses); do
