@@ -199,6 +199,24 @@
     "on-scroll-up": "$HOME/.config/waybar/scripts/fan-target.sh up",
     "on-scroll-down": "$HOME/.config/waybar/scripts/fan-target.sh down"
   },
+  // Desktops without a backlight use this in place of "backlight".
+  "custom/ddc-brightness": {
+    "format": "{text} \uf185",
+    "return-type": "json",
+    "exec": "$HOME/.config/waybar/scripts/ddc-brightness.sh",
+    // Redrawn on every change by the script's `pkill -RTMIN+9`. The level is
+    // cached per session, so changes made with the monitors' own buttons
+    // show up after `rm -r $XDG_RUNTIME_DIR/ddc-brightness`.
+    "signal": 9,
+    "interval": "once",
+    "tooltip": true,
+    "on-click": "$HOME/.config/waybar/scripts/ddc-brightness.sh set 85",
+    "reverse-scrolling": true,
+    "reverse-mouse-scrolling": false,
+    "smooth-scrolling-threshold": 4,
+    "on-scroll-up": "$HOME/.config/waybar/scripts/ddc-brightness.sh up",
+    "on-scroll-down": "$HOME/.config/waybar/scripts/ddc-brightness.sh down"
+  },
   "backlight": {
     "format": "{percent}% {icon}",
     "reverse-scrolling": true,

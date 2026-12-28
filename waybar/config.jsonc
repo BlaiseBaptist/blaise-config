@@ -46,23 +46,6 @@
       "orientation": "inherit",
       "modules": ["custom/ddc-brightness", "pulseaudio"]
     },
-    "custom/ddc-brightness": {
-      "format": "{text} \uf185",
-      "return-type": "json",
-      "exec": "$HOME/.config/waybar/scripts/ddc-brightness.sh",
-      // Redrawn on every change by the script's `pkill -RTMIN+9`. The level is
-      // cached per session, so changes made with the monitors' own buttons
-      // show up after `rm -r $XDG_RUNTIME_DIR/ddc-brightness`.
-      "signal": 9,
-      "interval": "once",
-      "tooltip": true,
-      "on-click": "$HOME/.config/waybar/scripts/ddc-brightness.sh set 85",
-      "reverse-scrolling": true,
-      "reverse-mouse-scrolling": false,
-      "smooth-scrolling-threshold": 4,
-      "on-scroll-up": "$HOME/.config/waybar/scripts/ddc-brightness.sh up",
-      "on-scroll-down": "$HOME/.config/waybar/scripts/ddc-brightness.sh down"
-    },
     "group/hardware": {
       "orientation": "inherit",
       "modules": ["cpu", "temperature", "custom/gpuinfo", "memory"]
@@ -88,8 +71,8 @@
     "include": ["/home/blaise/.config/waybar/modules.jsonc"]
   },
   {
-    // bigarch's two monitors, both at scale 1. Neither supports DDC/CI and
-    // there is no backlight, so no brightness control.
+    // bigarch's two monitors, both at scale 1. No backlight, so brightness goes
+    // over DDC/CI as on littlearch.
     "output": [
       "AOC 27G2WG3- 1TMP6HA010233",
       "Dell Inc. DELL E198WFP G424H8611EKS"
@@ -97,7 +80,7 @@
     "name": "bigarch",
     "group/controls": {
       "orientation": "inherit",
-      "modules": ["pulseaudio"]
+      "modules": ["custom/ddc-brightness", "pulseaudio"]
     },
     "group/hardware": {
       "orientation": "inherit",

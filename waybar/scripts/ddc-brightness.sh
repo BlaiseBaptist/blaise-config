@@ -1,5 +1,5 @@
 #!/bin/sh
-# Brightness for external monitors over DDC/CI (littlearch has no backlight).
+# Brightness for external monitors over DDC/CI (the desktops have no backlight).
 #
 #   ddc-brightness.sh            print waybar JSON for the current level
 #   ddc-brightness.sh up|down    step all monitors by $step percent
@@ -7,22 +7,49 @@
 #
 # A ddcutil write takes ~100-350 ms per monitor, far slower than a burst of
 # wheel ticks. So a step only updates a state file and signals waybar (the bar
-# changes instantly); a single background applier then pushes the latest value
-# to every monitor, looping until the value stops changing, so a burst of
-# scroll events collapses into one or two DDC writes.
+# changes instantly); one background worker per monitor then pushes the latest
+# value until it stops changing, so a burst of scroll events collapses into one
+# or two DDC writes and a slow monitor doesn't hold up the others.
+#
+# bigarch's Dell E198WFP drops over half of its DDC transactions. ddcutil calls
+# it an "Invalid display", and a write can report success without taking effect.
+# So those displays are included, ddcutil's own checks are skipped, and each
+# level is read back and sent again until it sticks.
 #
 # ddcutil's udev rule tags the i2c buses uaccess, so no group is needed.
 set -eu
 
 step=5
-signal=9 # keep in sync with "signal" in config.jsonc
+signal=9 # keep in sync with "signal" in modules.jsonc
 
 dir=${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/ddc-brightness
 mkdir -p "$dir"
 value_file=$dir/value
 buses_file=$dir/buses
 
+ddc() {
+	bus=$1
+	shift
+	ddcutil --bus "$bus" --skip-ddc-checks --sleep-multiplier 1 "$@" 2>/dev/null
+}
+
+# Print a monitor's level, or nothing if it doesn't answer in 5 tries.
+read_level() {
+	for _ in 1 2 3 4 5; do
+		level=$(ddc "$1" getvcp 10 --terse | awk '$3 == "C" { print $4 }')
+		[ -z "$level" ] || { printf '%s' "$level"; return; }
+	done
+}
+
 detect_buses() {
+	# Every display except laptop panels, which have no DDC.
+	ddcutil detect --terse 2>/dev/null |
+		awk '/^[^ ]/ { ok = /^(Display |Invalid display)/; bus = "" }
+			ok && /I2C bus:/ { bus = $NF; sub(/.*i2c-/, "", bus) }
+			ok && bus != "" && /DRM.connector:/ && !/-(eDP|LVDS|DSI)-/ { print bus }' >"$buses_file"
+}
+
+buses() {
 	# Only "Display N" blocks; laptop panels show up as "Invalid display".
 	ddcutil detect --terse 2>/dev/null |
 		awk '/^Display / { ok = 1 } /^Invalid display/ { ok = 0 }
@@ -43,37 +70,47 @@ clamp() {
 
 current() {
 	if [ ! -s "$value_file" ]; then
-		bus=$(buses | head -n1)
 		v=
-		[ -n "$bus" ] &&
-			v=$(ddcutil --bus "$bus" getvcp 10 --terse 2>/dev/null | awk '{ print $4 }')
+		for b in $(buses); do
+			v=$(read_level "$b")
+			[ -z "$v" ] || break
+		done
 		clamp "${v:-100}" >"$value_file"
 	fi
 	cat "$value_file"
 }
 
-apply() {
-	# One applier at a time; later steps just update $value_file.
-	exec 8>"$dir/apply.lock"
+# Push $value_file to one monitor until it holds the latest value.
+worker() {
+	# One worker per monitor; later steps just update $value_file.
+	exec 8>"$dir/apply-$1.lock"
 	flock -n 8 || return 0
+	applied=
 	last=
-	retries=2
-	while v=$(cat "$value_file") && [ "$v" != "$last" ]; do
+	while v=$(cat "$value_file") && [ "$v" != "$applied" ]; do
+		[ "$v" = "$last" ] || { last=$v; tries=8; }
+		[ "$tries" -gt 0 ] || return 1
+		tries=$((tries - 1))
+		ddc "$1" --noverify setvcp 10 "$v" >/dev/null || continue
+		# Mid-burst: skip the check and send the newer value.
+		[ "$(cat "$value_file")" = "$v" ] || continue
+		[ "$(read_level "$1")" != "$v" ] || applied=$v
+	done
+}
+
+apply() {
+	for retry in 1 0; do
 		pids=
 		for b in $(buses); do
-			ddcutil --bus "$b" --noverify setvcp 10 "$v" >/dev/null 2>&1 &
+			worker "$b" &
 			pids="$pids $!"
 		done
 		failed=
 		for p in $pids; do wait "$p" || failed=1; done
-		# A monitor was unplugged or swapped: re-detect and retry. Give up
-		# after a couple of tries (a monitor in standby may not answer DDC).
-		if [ -n "$failed" ] && [ "$retries" -gt 0 ]; then
-			retries=$((retries - 1))
-			detect_buses
-			continue
-		fi
-		last=$v
+		[ -n "$failed" ] || return 0
+		# A monitor was unplugged or swapped: re-detect and retry once (a
+		# monitor in standby may not answer DDC).
+		[ "$retry" = 0 ] || detect_buses
 	done
 }
 
@@ -85,7 +122,9 @@ change() {
 	[+-]*) new=$(($(current) $1)) ;;
 	*) new=$1 ;;
 	esac
-	clamp "$new" >"$value_file"
+	# Renamed into place so a worker never reads it half-written.
+	clamp "$new" >"$value_file.new"
+	mv "$value_file.new" "$value_file"
 	flock -u 9
 	pkill -RTMIN+"$signal" -x waybar || true
 	apply
