@@ -62,6 +62,11 @@ ln -sfn "$foot_host" "$HOME/.config/foot/host.ini"
 # the sway config can't do this: it only sets it in a throwaway shell.
 export TERMINAL=foot
 
+# Qt has no built-in theme for sway, so Qt apps (Free Download Manager) never
+# see the dark preference and fall back to light. Have them ask the portal,
+# which serves gsettings' color-scheme.
+export QT_QPA_PLATFORMTHEME=xdgdesktopportal
+
 # Debug-log sway to a file. Its stderr used to go to tty1, where nothing kept
 # it, so when eDP-1 got stuck after a dock pull + lid close + resume
 # (2026-09-30 11:09: wake-outputs gave up, sway said `success` to every
