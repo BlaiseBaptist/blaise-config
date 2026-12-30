@@ -58,4 +58,11 @@ fi
 [ -s "$cache" ] && display_text+="🖱️ $(cat "$cache")%  "
 fi
 
+# Headset on a USB dongle, likewise (~/.config/headset-battery). The dongle
+# answers for it, so ask every time; prints nothing while the headset is off.
+headset_battery="$HOME/.local/bin/headset-battery"
+if [ -x "$headset_battery" ]; then
+reading=$(timeout 3 "$headset_battery" 2>/dev/null) && display_text+="🎧 $reading  "
+fi
+
 echo "$display_text" | xargs

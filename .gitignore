@@ -26,6 +26,10 @@ foot/host.ini
 !mouse-battery/**
 mouse-battery/target
 mouse-battery/target/**
+!headset-battery
+!headset-battery/**
+headset-battery/target
+headset-battery/target/**
 !keyd
 !keyd/**
 keyd/app.lock

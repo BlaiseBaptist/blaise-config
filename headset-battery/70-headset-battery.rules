@@ -1,0 +1,2 @@
+# SteelSeries Arctis 1 Wireless dongle: let the logged-in user read the battery over hidraw.
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1038", ATTRS{idProduct}=="12b3", TAG+="uaccess"
