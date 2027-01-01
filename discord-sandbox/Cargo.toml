@@ -1,0 +1,18 @@
+[package]
+name = "discord-sandbox"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+libc = "0.2"
+wl-proxy = { version = "0.1.5", features = [
+  "protocol-cursor_shape_v1",
+  "protocol-fractional_scale_v1",
+  "protocol-linux_dmabuf_v1",
+  "protocol-linux_drm_syncobj_v1",
+  "protocol-single_pixel_buffer_v1",
+  "protocol-viewporter",
+  "protocol-xdg_decoration_unstable_v1",
+  "protocol-xdg_output_unstable_v1",
+  "protocol-xdg_shell",
+] }
