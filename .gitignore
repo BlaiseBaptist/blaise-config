@@ -38,3 +38,7 @@ keyd/app.log
 !calendar-popup/**
 calendar-popup/target
 calendar-popup/target/**
+!discord-sandbox
+!discord-sandbox/**
+discord-sandbox/target
+discord-sandbox/target/**
