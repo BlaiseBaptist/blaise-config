@@ -152,6 +152,9 @@ pub fn bwrap(shared: &Shared) -> Result<Command> {
     bind(&mut c, shared.profile);
     bind(&mut c, &shared.home.join("Downloads"));
     bind(&mut c, &shared.home.join(".config/Vencord"));
+    // Discord's file picker is GTK's, which is light unless this says otherwise.
+    let gtk = shared.home.join(".config/gtk-3.0/settings.ini");
+    c.arg("--ro-bind-try").args([&gtk, &gtk]);
 
     c.args(["--perms", "0700", "--tmpfs"]).arg(shared.runtime);
     let pulse = shared.runtime.join("pulse/native");
