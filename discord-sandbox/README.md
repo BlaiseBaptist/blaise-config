@@ -5,7 +5,8 @@ Runs Discord in bubblewrap, and hides from it whether it has the focus.
 Discord gets:
 
 - `~/Downloads`, its own profile (`~/.config/discord`) and `~/.config/Vencord`.
-  The rest of the home directory doesn't exist for it.
+  It can also read GTK's `settings.ini`, so its file picker follows the dark
+  theme. The rest of the home directory doesn't exist for it.
 - the network, the GPU for drawing, and the sound server (microphone included).
 - notifications and a tray icon, if `xdg-dbus-proxy` is installed. Nothing else
   on D-Bus.
